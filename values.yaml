@@ -3,7 +3,7 @@
 image:
   repository: ghcr.io/commission-web-fpms/site-fede
   pullPolicy: IfNotPresent
-  tag: 53024448e141b2d9c3277914a3be3d0d63102db8
+  tag: 1947af07f93c9baecd85b5ffb180f28060f27dd1
 
 replicaCount: 1
 
