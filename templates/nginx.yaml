@@ -1,0 +1,52 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "..fullname" . }}
+  labels:
+    {{- include "..labels" . | nindent 4 }}
+data:
+  site.conf: |
+    worker_processes 1;
+    pid /tmp/nginx.pid;
+    error_log /dev/stderr warn;
+    events { worker_connections 512; }
+    http {
+      include /etc/nginx/mime.types;
+      default_type application/octet-stream;
+      log_format minimal '$request_method $status $body_bytes_sent';
+      access_log /dev/stdout minimal;
+      server_tokens off;
+      gzip on;
+      gzip_vary on;
+      gzip_min_length 1024;
+      gzip_types text/css application/javascript application/xml image/svg+xml;
+      map $host $robots {
+        default "";
+        fede-develop.web.magellan.fpms.ac.be "noindex, nofollow";
+        fede-main.web.magellan.fpms.ac.be "noindex, nofollow";
+      }
+      client_body_temp_path /tmp/client;
+      proxy_temp_path /tmp/proxy;
+      fastcgi_temp_path /tmp/fastcgi;
+      uwsgi_temp_path /tmp/uwsgi;
+      scgi_temp_path /tmp/scgi;
+      server {
+        listen 8080;
+        root /usr/share/nginx/html;
+        index index.html;
+        absolute_redirect off;
+        add_header X-Content-Type-Options nosniff always;
+        add_header X-Robots-Tag $robots always;
+        add_header Referrer-Policy no-referrer always;
+        error_page 404 /404.html;
+        location ~ ^/cercles/?$ {
+          return 301 "/cercles&commissions/$is_args$args";
+        }
+        location ~ ^/houzeau/?$ {
+          return 301 "/cite-houzeau/$is_args$args";
+        }
+        location / {
+          try_files $uri $uri/ =404;
+        }
+      }
+    }
