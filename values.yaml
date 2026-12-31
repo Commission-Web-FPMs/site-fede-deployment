@@ -5,7 +5,7 @@ image:
   pullPolicy: IfNotPresent
   tag: 93d267d532bbbad6bbf08803d1fe9a0b09e35fb0
 
-replicaCount: 1
+replicaCount: 2
 
 # This is for the secrets for pulling an image from a private repository more information can be found here: https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/
 imagePullSecrets: []
@@ -114,4 +114,23 @@ nodeSelector: {}
 
 tolerations: []
 
-affinity: {}
+# Deux hôtes distincts par instance et par révision. Pendant une mise à jour,
+# un nouveau pod peut partager un hôte avec la révision précédente.
+affinity:
+  podAntiAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      - topologyKey: kubernetes.io/hostname
+        labelSelector: {}
+        matchLabelKeys:
+          - app.kubernetes.io/instance
+          - pod-template-hash
+    # Préférer un autre hôte que le primaire PostgreSQL, sans bloquer la reprise.
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 20
+        podAffinityTerm:
+          topologyKey: kubernetes.io/hostname
+          namespaces: [comweb-db]
+          labelSelector:
+            matchLabels:
+              cnpg.io/cluster: comweb-db
+              cnpg.io/instanceRole: primary
