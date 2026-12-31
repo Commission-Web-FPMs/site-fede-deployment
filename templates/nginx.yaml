@@ -1,0 +1,38 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "..fullname" . }}
+  labels:
+    {{- include "..labels" . | nindent 4 }}
+data:
+  site.conf: |
+    worker_processes 1;
+    pid /tmp/nginx.pid;
+    error_log /dev/stderr warn;
+    events { worker_connections 512; }
+    http {
+      include /etc/nginx/mime.types;
+      default_type application/octet-stream;
+      log_format minimal '$request_method $status $body_bytes_sent';
+      access_log /dev/stdout minimal;
+      server_tokens off;
+      client_body_temp_path /tmp/client;
+      proxy_temp_path /tmp/proxy;
+      fastcgi_temp_path /tmp/fastcgi;
+      uwsgi_temp_path /tmp/uwsgi;
+      scgi_temp_path /tmp/scgi;
+      server {
+        listen 8080;
+        root /usr/share/nginx/html;
+        index index.html;
+        absolute_redirect off;
+        add_header X-Content-Type-Options nosniff always;
+        {{- if ne .Release.Name "site-fede-main" }}
+        add_header X-Robots-Tag "noindex, nofollow" always;
+        {{- end }}
+        error_page 404 /404.html;
+        location / {
+          try_files $uri $uri/ =404;
+        }
+      }
+    }
